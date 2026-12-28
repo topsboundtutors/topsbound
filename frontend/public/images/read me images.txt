@@ -1,0 +1,5 @@
+hero-bg-1.jpg
+hero-be-2.jpg
+student-1.png
+student-2.png
+student-3.png
