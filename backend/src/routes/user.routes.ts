@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { verifyPassword } from '../lib/auth';
 import { uploadToCloudinary } from '../services/cloudinary.service';
 import { upload } from '../lib/upload';
+import { sendWelcomeEmail } from '../lib/email';
 
 const router = Router();
 
@@ -137,6 +138,128 @@ router.get('/students', authenticate, authorize('ADMIN', 'TUTOR', 'TEACHER'), as
       },
     });
   } catch (error) {
+    throw error;
+  }
+});
+
+// Get pending (unapproved) students — admin only
+router.get('/pending', authenticate, authorize('ADMIN'), async (req: Request, res: Response) => {
+  try {
+    const { page = 1, limit = 20, search } = req.query;
+
+    const where: any = {
+      role: 'STUDENT',
+      isApproved: false,
+    };
+
+    if (search) {
+      where.OR = [
+        { fullName: { contains: search as string, mode: 'insensitive' } },
+        { email: { contains: search as string, mode: 'insensitive' } },
+        { portalId: { contains: search as string, mode: 'insensitive' } },
+      ];
+    }
+
+    const [students, total] = await Promise.all([
+      prisma.user.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (Number(page) - 1) * Number(limit),
+        take: Number(limit),
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          phone: true,
+          portalId: true,
+          parentAccessCode: true,
+          studentEmail: true,
+          isActive: true,
+          isApproved: true,
+          createdAt: true,
+          programme: true,
+          classLevel: true,
+          examTypes: true,
+        },
+      }),
+      prisma.user.count({ where }),
+    ]);
+
+    return res.json({
+      success: true,
+      data: students,
+      pagination: {
+        page: Number(page),
+        limit: Number(limit),
+        total,
+        pages: Math.ceil(total / Number(limit)),
+      },
+    });
+  } catch (error) {
+    throw error;
+  }
+});
+
+// Approve a pending student — admin only
+router.post('/:id/approve', authenticate, authorize('ADMIN'), async (req: Request, res: Response) => {
+  try {
+    const student = await prisma.user.findFirst({
+      where: { id: req.params.id, role: 'STUDENT' },
+    });
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: 'Student not found',
+      });
+    }
+
+    if (student.isApproved) {
+      return res.status(400).json({
+        success: false,
+        message: 'Student is already approved',
+      });
+    }
+
+    // Generate a fresh password for the approval email
+    const generatedPassword = generateStudentPassword();
+    const passwordHash = await hashPassword(generatedPassword);
+
+    const updated = await prisma.user.update({
+      where: { id: req.params.id },
+      data: {
+        isActive: true,
+        isApproved: true,
+        passwordHash,
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        portalId: true,
+        parentAccessCode: true,
+        studentEmail: true,
+        isActive: true,
+        isApproved: true,
+      },
+    });
+
+    // Send welcome email with login credentials (non-blocking)
+    sendWelcomeEmail(
+      updated.email,
+      updated.fullName,
+      updated.portalId,
+      generatedPassword,
+      updated.parentAccessCode,
+      updated.studentEmail || undefined,
+    ).catch(err => console.error('Welcome email error:', err));
+
+    return res.json({
+      success: true,
+      message: 'Student approved and welcome email sent',
+      data: updated,
+    });
+  } catch (error: any) {
     throw error;
   }
 });

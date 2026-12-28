@@ -406,6 +406,11 @@ adminGetMockResultDetail: (resultId: string) => fetchAPI(`/cbt/admin/mock-result
     const query = params ? '?' + new URLSearchParams(params).toString() : '';
     return fetchAPI(`/users${query}`);
   },
+  getPendingStudents: (params?: Record<string, string>) => {
+    const query = params ? '?' + new URLSearchParams(params).toString() : '';
+    return fetchAPI(`/users/pending${query}`);
+  },
+  approveStudent: (id: string) => fetchAPI(`/users/${id}/approve`, { method: 'POST' }),
   getStudent: (id: string) => fetchAPI(`/users/students/${id}`),
   updateStudent: (id: string, data: any) => fetchAPI(`/users/students/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   resetParentCode: (id: string) => fetchAPI(`/users/students/${id}/reset-parent-code`, { method: 'POST' }),

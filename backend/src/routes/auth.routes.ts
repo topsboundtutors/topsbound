@@ -119,6 +119,8 @@ router.post('/register', async (req: Request, res: Response) => {
         parentAccessCode,
         studentEmail,
         role: 'STUDENT',
+        isActive: false,
+        isApproved: false,
 
         // Personal
         dateOfBirth: validated.dateOfBirth ? new Date(validated.dateOfBirth) : null,
@@ -147,33 +149,16 @@ router.post('/register', async (req: Request, res: Response) => {
       },
     });
 
-    // Send welcome email (non-blocking — don't fail registration if email fails)
-    sendWelcomeEmail(
-      user.email,
-      user.fullName,
-      user.portalId,
-      generatedPassword,
-      user.parentAccessCode,
-      studentEmail,
-    ).catch(err => console.error('Welcome email error:', err));
-
-    // Apply referral code if provided
+    // Do NOT send welcome email or issue a token until an admin approves the account
     let appliedReferralCode: string | undefined;
     if (validated.referralCode) {
       const referral = await useReferralCode(validated.referralCode, user.id);
       appliedReferralCode = referral?.referralCode;
     }
 
-    const token = generateToken({
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-      portalId: user.portalId,
-    });
-
     return res.status(201).json({
       success: true,
-      message: 'Registration successful',
+      message: 'Registration submitted successfully. Your account is pending admin approval.',
       data: {
         user: {
           id: user.id,
@@ -192,10 +177,9 @@ router.post('/register', async (req: Request, res: Response) => {
           targetCourse: user.targetCourse,
           classLevel: user.classLevel,
           currentSchool: user.currentSchool,
+          isApproved: false,
           referralCode: appliedReferralCode,
         },
-        token,
-        password: generatedPassword,
       },
     });
   } catch (error: any) {
@@ -244,6 +228,13 @@ router.post('/login', async (req: Request, res: Response) => {
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password',
+      });
+    }
+
+    if (!user.isApproved) {
+      return res.status(403).json({
+        success: false,
+        message: 'Your account is pending admin approval. Please wait for an administrator to approve your account before logging in.',
       });
     }
 
@@ -319,6 +310,13 @@ router.post('/parent-login', async (req: Request, res: Response) => {
       return res.status(401).json({
         success: false,
         message: 'Invalid Portal ID or Access Code',
+      });
+    }
+
+    if (!user.isApproved) {
+      return res.status(403).json({
+        success: false,
+        message: 'This student account is pending admin approval.',
       });
     }
 
