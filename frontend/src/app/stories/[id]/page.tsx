@@ -12,7 +12,7 @@ interface Story {
   description: string;
   date: string;
   readTime: string;
-  image: string;
+  image?: string;
   author: string;
   category: string;
   studentsHelped?: string;
