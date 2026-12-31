@@ -31,7 +31,7 @@ import {
   Medal,
   UserCheck,
   UserPlus,
-  UserClock,
+  Clock,
   ClipboardList,
   Phone, Sun, Moon
 } from 'lucide-react';
@@ -52,7 +52,7 @@ const sidebarSections = [
     title: 'MANAGEMENT',
     items: [
       { name: 'Students', href: '/admin/students', icon: Users },
-      { name: 'Pending Approvals', href: '/admin/pending-approvals', icon: UserClock },
+      { name: 'Pending Approvals', href: '/admin/pending-approvals', icon: Clock },
       { name: 'Teachers', href: '/admin/teachers', icon: UserCheck },
       { name: 'Parents', href: '/admin/parents', icon: UserPlus },
       { name: 'Programs', href: '/admin/programs', icon: BookOpen },

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Search, UserClock, Send, UserCheck, RefreshCw } from 'lucide-react';
+import { Search, Clock, Send, UserCheck, RefreshCw } from 'lucide-react';
 import { api } from '@/lib/api';
 import { showSuccess, showError } from '@/lib/toast';
 
@@ -111,7 +111,7 @@ export default function AdminPendingApprovalsPage() {
           </div>
         ) : filteredStudents.length === 0 ? (
           <div className="text-center py-16">
-            <UserClock className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+            <Clock className="w-12 h-12 text-gray-300 mx-auto mb-3" />
             <p className="text-gray-500">No pending student registrations</p>
             <p className="text-xs text-gray-400 mt-1">All accounts are up to date.</p>
           </div>
