@@ -33,7 +33,7 @@ edward-ian-consult/
 
 - Node.js 18+
 - PostgreSQL database (Neon.tech or Supabase recommended)
-- PHP Mailer hosted on Whogohost (for emails)
+- Resend (transactional email API)
 - Termii account (for SMS - optional)
 
 ---
@@ -62,6 +62,9 @@ PORT=5000
 NODE_ENV=development
 FRONTEND_URL="http://localhost:3000"
 FROM_EMAIL="registrar@topsboundtutorial.com.ng"
+RESEND_API_KEY="your-resend-api-key"
+RESEND_FROM_EMAIL="registrar@topsboundtutorial.com.ng"
+RESEND_FROM_NAME="TOPSBOUND TUTORS"
 TERMII_API_KEY="TL_..."
 TERMII_SENDER_ID="TOPSBOUND"
 ```
@@ -118,9 +121,10 @@ Access the application:
     JWT_SECRET=generate_a_random_secret
     NODE_ENV=production
     FRONTEND_URL=https://your-frontend.vercel.app
-    PHP_MAILER_URL=https://topsboundtutorial.com.ng/mailer/send.php
-    PHP_MAILER_KEY=your_mailer_key
     FROM_EMAIL=registrar@topsboundtutorial.com.ng
+    RESEND_API_KEY=your_resend_api_key
+    RESEND_FROM_EMAIL=registrar@topsboundtutorial.com.ng
+    RESEND_FROM_NAME=TOPSBOUND TUTORS
     CLOUDINARY_CLOUD_NAME=your_cloud_name
     CLOUDINARY_API_KEY=your_api_key
     CLOUDINARY_API_SECRET=your_api_secret
@@ -203,7 +207,7 @@ After running `npm run seed`:
 
 **Integrations:**
 - ERCAS (payments)
-- PHP Mailer on Whogohost (emails)
+- Resend (transactional email API)
 - Termii (SMS)
 - Cloudinary (file storage)
 

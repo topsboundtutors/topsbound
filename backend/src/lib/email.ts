@@ -1,11 +1,20 @@
 import prisma from './prisma';
 
-const EMAIL_SERVICE_URL = process.env.EMAIL_SERVICE_URL || 'https://email.topsboundtutorial.com.ng/send';
-const EMAIL_WELCOME_URL = process.env.EMAIL_WELCOME_URL || 'https://email.topsboundtutorial.com.ng/send-welcome';
-const EMAIL_SERVICE_KEY = process.env.EMAIL_SERVICE_KEY || '';
 const FROM_EMAIL = process.env.FROM_EMAIL || 'registrar@topsboundtutorial.com.ng';
 const FROM_NAME = process.env.MAILER_FROM_NAME || 'TOPSBOUND TUTORS';
+const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
+const RESEND_FROM_EMAIL = process.env.RESEND_FROM_EMAIL || FROM_EMAIL;
+const RESEND_FROM_NAME = process.env.RESEND_FROM_NAME || FROM_NAME;
 const FRONTEND_URL = process.env.FRONTEND_URL;
+
+function assertResendConfigured(): void {
+  if (!RESEND_API_KEY) {
+    throw new Error('RESEND_API_KEY is not configured');
+  }
+  if (!RESEND_FROM_EMAIL) {
+    throw new Error('RESEND_FROM_EMAIL is not configured');
+  }
+}
 
 export type EmailPurpose = 'REGISTRAR' | 'SECURITY' | 'NOTIFICATION';
 
@@ -57,27 +66,28 @@ export async function sendEmail(params: {
   }
 
   try {
-    const response = await fetch(EMAIL_SERVICE_URL, {
+    assertResendConfigured();
+    const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
         'Content-Type': 'application/json',
-        ...(EMAIL_SERVICE_KEY && { 'Authorization': `Bearer ${EMAIL_SERVICE_KEY}` }),
       },
       body: JSON.stringify({
-        to,
+        from: `${RESEND_FROM_NAME} <${RESEND_FROM_EMAIL}>`,
+        to: [to],
         subject,
         html,
-        from: `${FROM_NAME} <${FROM_EMAIL}>`,
-        name,
       }),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Email service returned ${response.status}: ${errorText}`);
+      throw new Error(`Resend returned ${response.status}: ${errorText}`);
     }
 
-    console.log(`[email] Sent "${subject}" to ${to} via email service`);
+    const data = await response.json().catch(() => null);
+    console.log(`[email] Sent "${subject}" to ${to} via Resend${data?.id ? ` (${data.id})` : ''}`);
     await logEmail(to, subject, purpose, 'SENT');
     return true;
   } catch (error) {
@@ -100,29 +110,88 @@ export async function sendWelcomeEmail(
 ): Promise<boolean> {
   const subject = 'Welcome to TOPSBOUND TUTORS - Your Account Details';
 
+  const studentEmailRow = studentEmail
+    ? `<tr>
+         <td style="padding:8px 0;color:#666;"><strong>Official Student Email:</strong></td>
+         <td style="padding:8px 0;color:#6B003B;font-weight:bold;">${studentEmail}</td>
+       </tr>`
+    : '';
+
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
+      <div style="background:#6B003B;padding:30px;text-align:center;">
+        <h1 style="color:white;margin:0;font-size:24px;">TOPSBOUND TUTORS</h1>
+        <p style="color:#FFD700;margin:10px 0 0 0;">Your Pathway to Academic Excellence</p>
+      </div>
+      <div style="padding:30px;background:#ffffff;">
+        <h2 style="color:#333;">Welcome, ${name}!</h2>
+        <p>Thank you for registering with TOPSBOUND TUTORS. Your account has been successfully created.</p>
+
+        <div style="background:#f8f9fa;padding:25px;border-radius:10px;margin:25px 0;border-left:4px solid #6B003B;">
+          <h3 style="color:#6B003B;margin-top:0;">Your Login Details</h3>
+          <table style="width:100%;border-collapse:collapse;">
+            <tr>
+              <td style="padding:8px 0;color:#666;"><strong>Portal ID:</strong></td>
+              <td style="padding:8px 0;color:#333;">${portalId}</td>
+            </tr>
+            <tr>
+              <td style="padding:8px 0;color:#666;"><strong>Email:</strong></td>
+              <td style="padding:8px 0;color:#333;">${email}</td>
+            </tr>
+            <tr>
+              <td style="padding:8px 0;color:#666;"><strong>Password:</strong></td>
+              <td style="padding:8px 0;color:#333;font-family:monospace;background:#eee;padding:5px 10px;border-radius:4px;">${password}</td>
+            </tr>
+            <tr>
+              <td style="padding:8px 0;color:#666;"><strong>Parent Access Code:</strong></td>
+              <td style="padding:8px 0;color:#333;">${parentCode}</td>
+            </tr>
+            ${studentEmailRow}
+          </table>
+        </div>
+
+        <div style="background:#fff3cd;padding:15px;border-radius:8px;margin:20px 0;border:1px solid #ffc107;">
+          <p style="margin:0 0 8px 0;color:#856404;"><strong>Important:</strong> Please save your password securely. You can change it after logging in.</p>
+          <p style="margin:0;color:#856404;">Can't find this email? Check your <strong>Spam</strong> or <strong>Junk</strong> folder and mark it as "Not Spam" so you receive future emails from us.</p>
+        </div>
+
+        <div style="text-align:center;margin:30px 0;">
+          <a href="${FRONTEND_URL}/login"
+             style="display:inline-block;background:#FFD700;color:#6B003B;padding:15px 40px;text-decoration:none;border-radius:8px;font-weight:bold;font-size:16px;">
+            LOGIN TO YOUR PORTAL
+          </a>
+        </div>
+
+        <p style="color:#666;font-size:14px;">Questions? Contact us at registrar@topsboundtutorial.com.ng</p>
+      </div>
+      <div style="background:#f8f9fa;padding:20px;text-align:center;border-top:1px solid #eee;">
+        <p style="color:#999;font-size:12px;margin:0;">&copy; ${new Date().getFullYear()} TOPSBOUND TUTORS. All rights reserved.</p>
+      </div>
+    </div>
+  `;
+
   try {
-    const response = await fetch(EMAIL_WELCOME_URL, {
+    assertResendConfigured();
+    const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
         'Content-Type': 'application/json',
-        ...(EMAIL_SERVICE_KEY && { 'Authorization': `Bearer ${EMAIL_SERVICE_KEY}` }),
       },
       body: JSON.stringify({
-        registeredEmail: email,
-        name,
-        portalId,
-        password,
-        parentCode,
-        studentEmail,
+        from: `${RESEND_FROM_NAME} <${RESEND_FROM_EMAIL}>`,
+        to: [email],
+        subject,
+        html,
       }),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Welcome email service returned ${response.status}: ${errorText}`);
+      throw new Error(`Resend returned ${response.status}: ${errorText}`);
     }
 
-    console.log(`[email] Welcome email sent to ${email} via email service`);
+    console.log(`[email] Welcome email sent to ${email} via Resend`);
     await logEmail(email, subject, 'WELCOME', 'SENT');
     return true;
   } catch (error) {

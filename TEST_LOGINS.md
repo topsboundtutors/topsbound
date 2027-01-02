@@ -3,25 +3,25 @@
 Use these credentials to test the application locally and on live deployment.
 
 ## Admin
-- **Email:** `admin@TOPSBOUNDconsult.com`
-- **Password:** `***`
+- **Email:** `admin@topsboundtutors.com`
+- **Password:** `Admin@123`
 - **Login URL:** `/login?mode=credentials`
 - **Dashboard:** `/admin/dashboard`
 
 ## Teacher / Tutor
-- **Email:** `tutor@TOPSBOUNDconsult.com`
-- **Password:** `***`
+- **Email:** `teacher@topsboundtutors.com`
+- **Password:** `Teacher@123`
 - **Login URL:** `/login?mode=credentials`
 - **Dashboard:** `/teacher/dashboard`
 
 ## Student
-- **Email:** `student@TOPSBOUNDconsult.com`
-- **Password:** `***`
+- **Email:** `student@topsboundtutors.com`
+- **Password:** `Student@123`
 - **Login URL:** `/login?mode=credentials`
 - **Dashboard:** `/student/dashboard`
 
 ## Parent
-- **Portal ID:** `EIEC/2026/0001`
+- **Portal ID:** `TB/2026/0001`
 - **Access Code:** `PAR-STU-0001`
 - **Login URL:** `/login?mode=parent`
 - **Dashboard:** `/parent/dashboard`
@@ -51,8 +51,8 @@ Set these in your Vercel dashboard for the backend:
 | `DATABASE_URL` | Your Neon connection string |
 | `JWT_SECRET` | A strong random string |
 | `FRONTEND_URL` | Your Vercel frontend URL |
-| `EMAIL_SERVICE_URL` | Your email service URL |
-| `EMAIL_API_KEY` | Your email API key |
+| `RESEND_API_KEY` | Your Resend API key |
+| `RESEND_FROM_EMAIL` | Sender email (default: registrar@topsboundtutorial.com.ng) |
 
 ## Notes
 
